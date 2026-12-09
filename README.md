@@ -7,11 +7,11 @@
 **A complete decompilation of the Dreamcast Zombie Revenge**. It builds and plays.
 
 It rebuilds the game's executable byte for byte.
-A function is **done** when its C behaves like the original's code: `tools/equiv.py` runs both on test cases and compares
+A function is **done** when its C behaves like the original's code: `tools/sim/equiv.py` runs both on test cases and compares
 every register and memory write the original makes. The C is not the original's bytes. The game is built from it with the
 movable build (`make c`), which compiles the C, lays it out where the original code was, and keeps the original's data and
 library code at their addresses. How strong each function's proof is depends on how much of its code the cases run;
-`docs/equivalent.md` lists that per function.
+[`docs/equivalent.md`](docs/equivalent.md) lists that per function.
 
 _**This is not a traditional, human-idiomatic decompilation.** It is structured and documented for AI consumption,
 and its tooling is built for the automation and scale of that paradigm.
@@ -19,7 +19,7 @@ If needed, a human-idiomatic rewrite can start from it, as a fork or a new proje
 This project constitutes a solid stepping stone for such a target: it contains equivalent C, the asset maps,
 the Shuriken Explorer code and asset views, the build pipeline and the author's notes in [docs/engine.md](docs/engine.md)._
 
-**This repository contains no game code or data.** You supply your own disc; `setup.sh` generates
+**This repository contains no game code or data.** You supply your own disc; [`setup.sh`](setup.sh) generates
 everything game-derived on your machine, and `.gitignore` keeps it out of git.
 
 ## Progress
@@ -53,7 +53,7 @@ Updated on every commit by `tools/hooks/pre-commit` (enable once per clone:
 
 ## The steps
 
-This decomp follows the steps of the dc-decomp-kickoff skill: six from the disc to proven C for every function, then three to build, run and stabilise the game from that C. `AGENTS.md` has the detail.
+This decomp follows the steps of the dc-decomp-kickoff skill: six from the disc to checked C for every function, then three to build, run and stabilise the game from that C, then the native port. [`AGENTS.md`](AGENTS.md) has the detail.
 
 | #             | Step                                    | You provide                           | What it does                                                                                                                                                                                                                                                                                 |
 |---------------|-----------------------------------------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -68,6 +68,15 @@ This decomp follows the steps of the dc-decomp-kickoff skill: six from the disc 
 | 9             | **Runtime repairs**                     | Flycast GDB, coder's cable (optional) | Traces each stop to its function and step, fixes it there and builds again, until the game is stable (`status.txt`: boots to menu, playable, stable). Flycast GDB and a serial debugger help. After a tools update, a read-only survey lists the generated functions worth generating again. |
 | 10 (optional) | **Native port**                         | Docker, your disc (`.gdi`)            | Native port tooling on top of the checked C, for running the game outside the console as an x86-64 Linux program (experimental). For a port, every SDK function needs C except the hardware drivers.                                                                                         |
 
+## Tools
+
+The necessary toolset for this decomp is [dc-decomp-kickoff](https://github.com/consolesplayingconsoles/dc-decomp-kickoff)'s, at the version in [`KICKOFF`](KICKOFF). Get it once:
+
+```
+git clone --branch "$(cat KICKOFF)" --depth 1 https://github.com/consolesplayingconsoles/dc-decomp-kickoff
+cp -R dc-decomp-kickoff/scripts/tools tools
+```
+
 ## Build
 
 You need: your own copy of the disc as a `.gdi` with its track files, Python 3, Docker, and a Katana SDK (its Hitachi
@@ -81,11 +90,11 @@ make c                                            # the executable built from th
 make disc GDI="path/to/your disc.gdi"             # the same, plus a disc image with it (build/disc-cbuild/)
 ```
 
-`make` (which runs `build.sh`) should end with `MATCH`. The other targets are listed at the top of the `Makefile`.
+`make` (which runs [`build.sh`](build.sh)) should end with `MATCH`. The other targets are listed at the top of the `Makefile`.
 
 It builds its own small tools image the first time (Docker must be running). The first build assembles every file
 (a few minutes); after that only changed files. (Running the scripts with `bash` means file permissions never matter;
-`./build.sh` works too once `setup.sh` has run.) Docker is required; on Linux x86_64 without
+[`./build.sh`](build.sh) works too once [`setup.sh`](setup.sh) has run.) Docker is required; on Linux x86_64 without
 Docker, `DC_LOCAL=1` runs the tools through `wibo` instead.
 
 ## Supported version
@@ -97,7 +106,7 @@ Docker, `DC_LOCAL=1` runs the tools through `wibo` instead.
 | Linked at | `0x0C010000` |
 | SDK era | Katana SDK, mid-1999 (libraries closest to R1.55J; Shinobi 1.62zr, Kamui 1.11.0.1, ADXT 5.56, game-specific `zr` builds of pd, syHw, bu, kd, syInt) |
 
-Other releases are different builds: `setup.sh` refuses them rather than produce a broken split.
+Other releases are different builds: [`setup.sh`](setup.sh) refuses them rather than produce a broken split.
 
 ## What is here
 
@@ -115,7 +124,7 @@ Other releases are different builds: `setup.sh` refuses them rather than produce
 |----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [README.md](README.md)                      | This file                                                                                                                                              |
 | [docs/engine.md](docs/engine.md) | The author's notes: the particularities of this game's code and data, and what was learned                                                             |
-| [docs/equivalent.md](docs/equivalent.md)             | The evidence for each Equivalent function (written by [tools/equiv.py](tools/equiv.py))                                                                                |
+| [docs/equivalent.md](docs/equivalent.md)             | The evidence for each Equivalent function (written by `tools/sim/equiv.py`)                                                                                |
 | text-map/                      | (generated) The executable's strings, how much text each disc file holds, and every image file (`images.tsv`): counts and lists to read, not a verdict |
 
 **The functions and their names**
@@ -125,18 +134,18 @@ Other releases are different builds: `setup.sh` refuses them rather than produce
 | [functions.txt](functions.txt)            | Every function: address, size, name (`FUN_<addr>` = not named yet). The source of truth for boundaries; [asm/](asm/) is generated from it     |
 | [globals.txt](globals.txt)              | Named globals: address and the original name                                                                                            |
 | [symbols.txt](symbols.txt)              | Addresses the C units use that no file defines yet (RAM, data inside asm)                                                               |
-| [sdk.txt](sdk.txt)                  | The bundled Sega SDK's code (for [tools/progress.py](tools/progress.py))                                                                                   |
-| [models.txt](models.txt), [model-map/](model-map/) | What is known about the game's 3D models: tables whose layout is understood (read by [tools/3-assets/model_map.py](tools/3-assets/model_map.py)), and the map built from them |
+| [sdk.txt](sdk.txt)                  | The bundled Sega SDK's code (for `tools/progress.py`)                                                                                   |
+| [models.txt](models.txt), [model-map/](model-map/) | What is known about the game's 3D models: tables whose layout is understood (read by `tools/3-assets/model_map.py`), and the map built from them |
 | [BASE](BASE)                     | Link address                                                                                                                            |
 
 **The C**
 
 | path | what |
 |---|---|
-| [src/](src/) | C: Equivalent files (checked by [tools/equiv.py](tools/equiv.py), not built; the `gen_*.c` files were written by [tools/5-generated/gen_equiv](tools/5-generated/gen_equiv)) and matching C units (built, see below) |
+| [src/](src/) | C: Equivalent files (checked by `tools/sim/equiv.py`, not built; the `gen_*.c` files were written by `tools/5-generated/gen_equiv`) and matching C units (built, see below) |
 | [partial/](partial/) | C that was written but did not pass the check: drafts, counted apart from done |
-| [sdk-verified.txt](sdk-verified.txt) | Library functions whose bytes the SDK source you supplied reproduces (written by [tools/5-generated/sdk_source.py](tools/5-generated/sdk_source.py)) |
-| [sdk-headers/](sdk-headers/), [sdk-patches.txt](sdk-patches.txt) | The SDK headers and the changes to the supplied sources that [tools/5-generated/sdk_source.py](tools/5-generated/sdk_source.py) needs |
+| [sdk-verified.txt](sdk-verified.txt) | Library functions whose bytes the SDK source you supplied reproduces (written by `tools/5-generated/sdk_source.py`) |
+| [sdk-headers/](sdk-headers/), [sdk-patches.txt](sdk-patches.txt) | The SDK headers and the changes to the supplied sources that `tools/5-generated/sdk_source.py` needs |
 
 **The proof**
 
@@ -144,7 +153,7 @@ Other releases are different builds: `setup.sh` refuses them rather than produce
 |---|---|
 | [tests/<file>/<function>.json](tests/) | The test cases of each function |
 | [tests/equivalent.txt](tests/equivalent.txt) | The functions found Equivalent |
-| [badges/](badges) | The progress badge, written by [tools/progress.py](tools/progress.py): `progress.svg`. It also lists the statuses in [status.txt](status.txt) (BUILDS FROM C, BOOTS TO MENU, PLAYABLE, STABLE), ticked, crossed, or a question mark where not tested yet (`[?]`); each needs the ones above it |
+| [badges/](badges) | The progress badge, written by `tools/progress.py`: `progress.svg`. It also shows the statuses of [status.txt](status.txt) that have three marks (BUILDS FROM C, BOOTS TO MENU, PLAYABLE, STABLE) as a grid, Flycast, Dreamcast and Native (a column once its BUILDS FROM C is ticked), ticked, crossed, or a question mark where not tested yet (`[?]`); each needs the ones above it in its column |
 
 **Scripts and tools**
 
@@ -155,34 +164,27 @@ Other releases are different builds: `setup.sh` refuses them rather than produce
 | [build.sh](build.sh) | Assemble, link, convert, compare with your original |
 | [disc.sh](disc.sh) | Build a playable disc image of your version (files you put under `disc/`) |
 | [textures.sh](textures.sh) | Optional: every standard texture on one page, to look through |
-| [tools/](tools/README.md) | The tools several steps use: the Equivalent check (`equiv.py`), the SH-4 disassembler and simulator, progress and status reports, renaming |
-| [tools/1-2-baseline/](tools/1-2-baseline/README.md) | Steps 1-2: splitting the executable, the C-unit layout, SDK naming |
-| [tools/3-assets/](tools/3-assets/README.md) | Step 3: text map, model map, textures |
-| [tools/4-boosts/](tools/4-boosts/README.md) | Step 4: names and C from a sibling decomp, checks against the running game |
-| [tools/5-generated/](tools/5-generated/README.md) | Step 5: the generator (`gen_equiv/`), SDK source, what is left and why |
-| [tools/6-agentic/](tools/6-agentic/README.md) | Step 6: cases written by hand, literal pools, code addresses |
-| [tools/7-reduction/](tools/7-reduction/README.md) | Step 7: smaller C, still proven |
-| [tools/8-build/](tools/8-build/README.md) | Step 8: the build from C and the disc image |
 
 **Local only (git-ignored)**
 
 | path | what | written by |
 |---|---|---|
-| 1ST_READ.BIN, asm/, objects.txt | Your executable and the assembly generated from it | [setup.sh](setup.sh) (with `tools/gdi_read.py` and `tools/1-2-baseline/split_asm.py`) |
+| tools/ | The toolset, dc-decomp-kickoff's at the version in [`KICKOFF`](KICKOFF) | you, once ([Tools](#tools)) |
+| 1ST_READ.BIN, asm/, objects.txt | Your executable and the assembly generated from it | [setup.sh](setup.sh) (with `tools/1-2-baseline/gdi_read.py` and `tools/1-2-baseline/split_asm.py`) |
 | sdk-source/ | The C of the library functions, from the SDK source you supplied | `tools/5-generated/sdk_source.py` |
 | build/ | Build output, the generator's log ([build/gen_run.log](build/gen_run.log)) and its report of why functions failed ([build/gen_failed.txt](build/gen_failed.txt)) | `make` (build/obj/, build/out.bin), `make c` (build/cbuild/), `tools/5-generated/gen_equiv` (its log and report) |
-| state/ | Working state: notes, failed cases, the remaining-functions report ([state/remaining.md](state/remaining.md)) and its cache | `tools/5-generated/gen_equiv` (failed cases), `tools/5-generated/remaining.py` (the report), `tools/ledger.py` (notes) |
+| state/ | Working state: notes, failed cases, the remaining-functions report ([state/remaining.md](state/remaining.md)) and its cache | `tools/5-generated/gen_equiv` (failed cases), `tools/5-generated/remaining.py` (the report), `tools/common/ledger.py` (notes) |
 
 ## Model map
 
-`setup.sh` also builds `model-map/game.dcgs` (with `tools/3-assets/model_map.py`): every model it recognises in the disc files, the
+[`setup.sh`](setup.sh) also builds [`model-map/game.dcgs`](model-map/game.dcgs) (with `tools/3-assets/model_map.py`): every model it recognises in the disc files, the
 table in the executable that holds it, the texture lists, every sound it recognises (CRI ADX and AHX streams, and the sound
 banks), and, where a skeleton is known, characters assembled from their parts. It is plain tab-separated text in sections (`[models]`, `[assemblies]`, `[rigs]`, `[bones]`, `[audio]`, `[textures]`) and it is
 **committed**: it holds addresses, offsets, sizes and names only, no game bytes or text (the text map is the one
 that stays local). Regenerate it with `python3 tools/3-assets/model_map.py 1ST_READ.BIN "$(cat BASE)" functions.txt "<your disc>.gdi" model-map`.
 
 - **No setup needed to start.** With no rules the map still lists every model it recognises, grouped by the table that holds it.
-- **`models.txt` is what is known about the game's models**, one rule per line: `chars` and `structs` (tables whose
+- **[`models.txt`](models.txt) is what is known about the game's models**, one rule per line: `chars` and `structs` (tables whose
   layout is understood), `rig` / `bone` / `assemble` (a skeleton posed from a motion record), `nodes` / `nodelayout` (linked node structs in
   the executable, each character placed in its bind pose), `textures` (pairs a
   model file with a texture file of another name; matching names are found by themselves), `note`, and the two a
@@ -192,38 +194,42 @@ that stays local). Regenerate it with `python3 tools/3-assets/model_map.py 1ST_R
   Names are tidied the same way everywhere: words separated by single spaces (underscores and camelCase become
   spaces), each word starting with a capital, no parentheses. Ids (hex offsets, table addresses, the game's own
   identifiers) are never changed.
-- **Naming things.** Edit `models.txt` and rerun the tool, or use a model viewer that opens this folder and writes
+- **Naming things.** Edit [`models.txt`](models.txt) and rerun the tool, or use a model viewer that opens this folder and writes
   the `name` and `table` lines for you, into two sorted blocks at the end of the file, so a naming session is a small
   `git diff`. Commit the diff.
 
 ## Equivalent C and shared library code
 
-How strong an Equivalent function is depends on its test cases, so `tools/equiv.py` reports how many of the original's instructions they
+How strong an Equivalent function is depends on its test cases, so `tools/sim/equiv.py` reports how many of the original's instructions they
 run. The original's code is kept as one assembly file per function, the baseline the build keeps checking. C written by `tools/5-generated/gen_equiv` is
 script-generated: it is checked on generated cases, which are then widened (`gen_equiv --direct` and `--retest`, and cases by hand for the branches
-nobody ran). There is no pass mark: a function that passes is done, and the total test coverage on the badge says how strong the evidence is. `AGENTS.md` lists the steps this decomp follows.
+nobody ran). There is no pass mark: a function that passes is done, and the total test coverage on the badge says how strong the evidence is. [`AGENTS.md`](AGENTS.md) lists the steps this decomp follows.
 
-`src/<file>.c` with no `@unit` header is C checked for behaviour only: `python3 tools/equiv.py src/<file>.c`
+`src/<file>.c` with no `@unit` header is C checked for behaviour only: `python3 tools/sim/equiv.py src/<file>.c`
 runs each function in an SH-4 interpreter twice per test case, the original bytes and your compiled C,
 and they must agree on calls, memory writes and the result. Passing functions are listed in
-`tests/equivalent.txt` and counted as done. The loop, and how to write many of them quickly, is in
-`AGENTS.md` and the kickoff skill's `references/equivalent-pipeline.md`.
+[`tests/equivalent.txt`](tests/equivalent.txt) and counted as done. The loop, and how to write many of them quickly, is in
+[`AGENTS.md`](AGENTS.md) and the kickoff skill's `docs/equivalent-pipeline.md`.
 
 ## Matching C units (the build tier)
 
 A file `src/<name>.c` whose first line is `/* @unit <start>-<end> [shc options] */` replaces every
-asm file in that address range. `build.sh` compiles it with the SDK's `shc` to assembly, lays it
+asm file in that address range. [`build.sh`](build.sh) compiles it with the SDK's `shc` to assembly, lays it
 out exactly like the original (`tools/1-2-baseline/fill.py`: alignment as nops, reserved gaps as `0xEE`, padded
 to `<end>`), assembles it and links it in place; the result still has to `MATCH`. A unit with
 constant data (initialised local arrays, const tables, string literals) also names where the
 original link put that data: `/* @unit <start>-<end> @data <dstart>-<dend> [shc options] */`. The
 data becomes its own piece at that range, in source order; both ranges must start and end on asm
-file boundaries (add them to `functions.txt`: `F <addr> 0 FUN_<addr>` for a function start,
+file boundaries (add them to [`functions.txt`](functions.txt): `F <addr> 0 FUN_<addr>` for a function start,
 `D <addr> 0 data_<addr>` for a data boundary, which is not counted as a function). A unit is one
 original source file: all its functions share literal pools, so it goes in only when all of it
-matches. `python3 tools/progress.py` reports the state,
+matches. A unit can sit in a folder of [`src/`](src/) (`src/<dir>/<file>.c`) and name pieces of its own (`@ddata`, `@bdata`); options starting with `+` in the header
+(`+pool32`, `+synth16`, `+r04`, ...) are opt-in layouts and compilers for the files that need them; a unit that asks for none gets the default layout.
+`tools/common/fcmp.py` and `tools/7-reduction/permute.py` compare and rewrite a unit function by function. A game with code overlays builds them with
+`bash build_overlays.sh`. The options and overlays are described in the kickoff skill's `docs/matching-units.md` and `docs/overlays.md`.
+`python3 tools/progress.py` reports the state,
 each function in one bucket: done (equivalent C; matching C and SDK source part of it), named only (a name is
-not done work), unnamed; plus documented functions and named globals. `docs/equivalent.md` holds
+not done work), unnamed; plus documented functions and named globals. [`docs/equivalent.md`](docs/equivalent.md) holds
 the evidence for each equivalent function.
 
 ## Names
@@ -234,7 +240,7 @@ small wrappers inherit the name of the function they call.
 ## How this was started
 
 This repo was autogenerated using
-[dc-decomp-kickoff](https://github.com/consolesplayingconsoles/dc-decomp-kickoff) v1.0, upgraded to v1.0+77b3ada. It follows the steps above; `AGENTS.md` says how.
+[dc-decomp-kickoff](https://github.com/consolesplayingconsoles/dc-decomp-kickoff). It follows the steps above; `AGENTS.md` says how.
 
 ## Third-party sources
 
