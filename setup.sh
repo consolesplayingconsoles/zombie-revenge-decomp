@@ -11,7 +11,7 @@ PY="${PYTHON:-python3}"
 BOOT="1ST_READ.BIN"                                    # boot file named in IP.BIN
 SHA1="aaa2a5cd6eb567fd0b44d7567c939318e5bed422"                                    # of the supported release's boot file
 
-"$PY" tools/gdi_read.py "$GDI" "$BOOT" 1ST_READ.BIN
+"$PY" tools/1-2-baseline/gdi_read.py "$GDI" "$BOOT" 1ST_READ.BIN
 got="$( (sha1sum 1ST_READ.BIN 2>/dev/null || shasum -a 1 1ST_READ.BIN) | cut -d' ' -f1)"
 [ "$got" = "$SHA1" ] || { echo "[ERROR] $BOOT has SHA-1 $got, expected $SHA1: not the supported release (see README)"; exit 1; }
 "$PY" tools/1-2-baseline/split_asm.py 1ST_READ.BIN "$(cat BASE)" functions.txt .
@@ -21,6 +21,10 @@ echo "Text files: the disc files models.txt lists as text (text-dump/)"
 "$PY" tools/3-assets/text_dump.py "$GDI" models.txt text-dump
 echo "Model map: the 3D models, textures and sounds in the disc files, models named by the tables that hold them (models.txt: known tables)"
 "$PY" tools/3-assets/model_map.py 1ST_READ.BIN "$(cat BASE)" functions.txt "$GDI" model-map
+if [ -f overlays.tsv ]; then      # a game with code overlays (docs/overlays.md): decompress and split them
+  echo "Overlays: code overlays decompressed and split (overlays.tsv, overlays/)"
+  "$PY" tools/overlay/setup_overlays.py "$GDI"
+fi
 chmod +x build.sh setup.sh 2>/dev/null || true
 echo "Textures (optional, to find text drawn into images): bash \"$PWD/textures.sh\" \"$GDI\""
 if grep -q '^SDK_PATH=' .env 2>/dev/null; then
